@@ -23,6 +23,20 @@ const SISTER_SITES: [string, string][] = [
   ["大手町調査室九課", "https://finance-tower.com"],
 ];
 
+
+// 姉妹サイト(2026/11/19新設): 大手町調査室九課の全サイトへの相互リンク。
+const SISTER_SITES: [string, string][] = [
+  ["IPO分析アプリ(日本版)", "https://finance-tower.com/ipo-jp"],
+  ["IPO投資の教科書", "https://finance-tower.com/learn"],
+  ["会員登録ガイド", "https://finance-tower.com/guide"],
+  ["中学生・高校生のためのお金の流れ入門", "https://finance-tower.com/money-flow"],
+  ["大学生向け 人生設計・マネープラン入門", "https://finance-tower.com/students"],
+  ["宇宙ビジネスの基礎知識", "https://finance-tower.com/space"],
+  ["未来の電力ビジネスの基礎知識", "https://finance-tower.com/power"],
+  ["メモレバ(AIダイエット手帳)", "https://finance-tower.com/diet"],
+  ["大手町調査室九課", "https://finance-tower.com"],
+];
+
 export const metadata: Metadata = {
   title: { absolute: "米国IPO企業情報AI分析レポート｜大手町調査室九課" },
   description: "米国IPOの上場スケジュールと、目論見書(S-1)のAI分析を日本語で。上場日・公募価格・ロックアップ解除日・日本からの買い方、買うか見送るかの目安を銘柄ごとに掲載。大手町調査室九課が運営。",
