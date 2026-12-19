@@ -11,6 +11,7 @@ import { isAnthropicCompany } from "@/lib/public-free";
 import { normalizeMoneyJa, normalizeMoneyDeep } from "@/lib/jp-money";
 import { ANTHROPIC_SLUG, ANTHROPIC_OGP, anthropicMetadata, anthropicFaq, anthropicBreadcrumbLd } from "@/lib/anthropic-seo";
 import AnthropicSeoSection from "@/components/AnthropicSeoSection";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 async function fetchCompany(id: string) {
   // ハイフンを含む場合はUUID、そうでなければティッカーコードとして検索
@@ -41,7 +42,7 @@ async function fetchCompany(id: string) {
 // この銘柄をこのユーザーが閲覧できるかどうかを判定する
 // (無料枠の銘柄 / ログイン済みかつ有料プラン加入または紹介特典の期間中 / ログイン済みかつ単品購入済み のいずれか)
 async function checkAccess(companyId: string, isFreeCompany: boolean): Promise<boolean> {
-  if (isFreeCompany) return true;
+  if (SHOWCASE_MODE || isFreeCompany) return true; // 2026/12/19: 公開用モードでは全銘柄を誰でも読める
 
   const routeClient = await createSupabaseRouteClient();
   if (!routeClient) return false;

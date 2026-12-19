@@ -5,6 +5,7 @@ import { syncPlanForUser } from "@/lib/plan-sync";
 import AnalysisClient from "@/components/AnalysisClient";
 import { notFound } from "next/navigation";
 import { normalizeMoneyJa, normalizeMoneyDeep } from "@/lib/jp-money";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 async function fetchCompany(id: string) {
   if (id.includes("-")) {
@@ -21,7 +22,7 @@ async function fetchCompany(id: string) {
 }
 
 async function checkAccess(companyId: string, isFreeCompany: boolean): Promise<boolean> {
-  if (isFreeCompany) return true;
+  if (SHOWCASE_MODE || isFreeCompany) return true; // 2026/12/19: 公開用モードでは全銘柄を誰でも読める
 
   const routeClient = await createSupabaseRouteClient();
   if (!routeClient) return false;

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/contexts/AppContext";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 const C = { nav: "#1E3A66", teal: "#1E3A66" };
 type FontSize = "sm" | "md" | "lg";
@@ -46,6 +47,7 @@ export default function AppHeader({ slot }: { slot?: React.ReactNode }) {
               }}>A</button>
             ))}
           </div>
+          {!SHOWCASE_MODE && (
           <Link href="/plans" style={{
             fontSize: 11, fontWeight: 800, color: "#ffffff", whiteSpace: "nowrap",
             backgroundColor: "#f59e0b", border: "1px solid #d97706",
@@ -54,6 +56,7 @@ export default function AppHeader({ slot }: { slot?: React.ReactNode }) {
             <span className="hdr-buy-long">💳 料金・購入</span>
             <span className="hdr-buy-short">💳 購入</span>
           </Link>
+          )}
                  </div>
       </div>
       {crumbs.length > 0 && (

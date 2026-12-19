@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { IpoCompany } from "@/types/ipo";
 import { isPublicFree } from "@/lib/public-free";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 function getEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -79,10 +80,10 @@ export async function fetchIpoCompanies(): Promise<{
       ? company.listing_date.slice(0, 7)
       : "unknown";
     if (monthKey === "unknown") {
-      return { ...company, is_free: false };
+      return { ...company, is_free: SHOWCASE_MODE }; // 2026/12/19: 公開用モードでは全銘柄を無料公開
     }
     monthFreeCount[monthKey] = (monthFreeCount[monthKey] ?? 0) + 1;
-    const isFree = monthFreeCount[monthKey] <= 2;
+    const isFree = SHOWCASE_MODE || monthFreeCount[monthKey] <= 2; // 2026/12/19: 公開用モードでは全銘柄を無料公開
     return {
       ...company,
       is_free: isFree,

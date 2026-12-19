@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 export const metadata: Metadata = {
   title: "ホーム画面に追加する方法（iPhone・Android）｜大手町調査室九課",
@@ -98,7 +99,7 @@ export default function InstallPage() {
         <section style={card}>
           <h2 style={{ fontSize: 15, fontWeight: 900, color: C.dark, margin: 0 }}>よくある質問</h2>
           <div style={{ marginTop: 10, fontSize: 13, color: "#475569", lineHeight: 1.9 }}>
-            <p style={{ margin: "0 0 10px" }}><strong style={{ color: C.text }}>Q. お金はかかりますか？</strong><br />A. かかりません。追加も、その後の利用も無料です（有料プランの内容は、これまでと変わりません）。</p>
+            <p style={{ margin: "0 0 10px" }}><strong style={{ color: C.text }}>Q. お金はかかりますか？</strong><br />A. かかりません。追加も、その後の利用も無料です。{SHOWCASE_MODE ? "" : "（有料プランの内容は、これまでと変わりません）"}</p>
             <p style={{ margin: "0 0 10px" }}><strong style={{ color: C.text }}>Q. 普通にサイトを見るのと違いはありますか？</strong><br />A. 見られる内容は同じです。ホーム画面から1タップで開けて、アドレス欄のない画面で見られるようになります。</p>
             <p style={{ margin: 0 }}><strong style={{ color: C.text }}>Q. 消したいときは？</strong><br />A. ホーム画面のアイコンを長押しして、削除（またはホーム画面から削除）を選ぶだけです。サイトの会員情報などには影響しません。</p>
           </div>

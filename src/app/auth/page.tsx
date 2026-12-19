@@ -4,6 +4,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useReferralStatus } from "@/components/ReferralStatus";
 import { NEXT_COOKIE, safeNext } from "@/lib/post-login";
 import { withBase } from "@/lib/base-path";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 export default function AuthPage() {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
@@ -138,7 +139,7 @@ export default function AuthPage() {
         </h1>
         <p style={{ margin:"0 0 24px", fontSize:"11px", color:"#3D5A85" }}>担当：大手町調査室九課</p>
 
-        {next?.includes("buy=") && (
+        {!SHOWCASE_MODE && next?.includes("buy=") && (
           <div style={{ marginBottom:"16px", padding:"10px 12px", borderRadius:"8px", backgroundColor:"#fffbeb", border:"1px solid #fde68a", fontSize:"12px", color:"#92400e", lineHeight:1.7 }}>
             🔒 お申し込みには、会員登録（無料）またはログインが必要です。完了すると、自動でお支払い画面に進みます。<br/>すでに会員の方は「ログイン」を押してください。
           </div>
@@ -187,7 +188,7 @@ export default function AuthPage() {
           </div>
         )}
 
-        {mode === "signup" && (
+        {!SHOWCASE_MODE && mode === "signup" && (
           <div style={{ marginBottom:"24px" }}>
             <label style={{ display:"block", fontSize:"12px", fontWeight:"700", color:"#3D5A85", marginBottom:"6px" }}>紹介コード（任意）</label>
             <input type="text" value={refCode} onChange={e => setRefCode(e.target.value)}

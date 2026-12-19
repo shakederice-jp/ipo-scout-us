@@ -5,6 +5,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { User, CreditCard, Gift, Bell, ShoppingBag, Calendar, Copy, Check, LogOut, Star } from "lucide-react";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { fmtUsd } from "@/lib/fx";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 const PRIMARY = "#1E3A66";
 const DARK = "#0F1F36";
@@ -329,6 +330,7 @@ export default function MyPage() {
           )}
         </Section>
         </div>
+        {!SHOWCASE_MODE && (
         <div style={{ order: 4 }}>
         {/* 3. 友達招待プログラム */}
         <Section icon={<Gift size={16} />} title="友達招待プログラム">
@@ -433,6 +435,7 @@ export default function MyPage() {
           </div>
         </Section>
         </div>
+        )}
         <div style={{ order: 8 }}>
         {/* 6. カレンダーメモ・損益履歴 */}
         <Section icon={<Calendar size={16} />} title="IPOカレンダー 損益履歴（直近3ヶ月）">
@@ -471,6 +474,7 @@ export default function MyPage() {
         </div>
           </div>
           <div className="mp-right">
+        {!SHOWCASE_MODE && (
         <div style={{ order: 2 }}>
        {/* 2. プラン・契約状況 */}
        <Section icon={<CreditCard size={16} />} title="プラン・契約状況">
@@ -503,6 +507,8 @@ export default function MyPage() {
           </div>
         </Section>
         </div>
+        )}
+        {!SHOWCASE_MODE && (
         <div style={{ order: 6 }}>
         {/* 4. 通知設定 */}
         <Section icon={<Bell size={16} />} title="通知設定">
@@ -534,6 +540,8 @@ export default function MyPage() {
           )}
         </Section>
         </div>
+        )}
+        {!SHOWCASE_MODE && (
         <div style={{ order: 7 }}>
         {/* 5. 購入済みレポート */}
         <Section icon={<ShoppingBag size={16} />} title="購入済みレポート">
@@ -555,6 +563,7 @@ export default function MyPage() {
           )}
         </Section>
         </div>
+        )}
           </div>
         </div>
 

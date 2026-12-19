@@ -5,6 +5,7 @@ import { useApp } from "@/contexts/AppContext";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { fmtUsd } from "@/lib/fx";
 import { jpy } from "@/lib/pricing";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 type Company = {
   id: string;
@@ -403,7 +404,8 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
             </a>
           </div>
 
-          <div style={{ backgroundColor:"#E8EDF5", border:"1.5px solid #C7D3E3", borderRadius:12, padding:"12px 16px", marginBottom:16, display:"flex", alignItems:"flex-start", gap:10 }}>
+          {!SHOWCASE_MODE && (
+<div style={{ backgroundColor:"#E8EDF5", border:"1.5px solid #C7D3E3", borderRadius:12, padding:"12px 16px", marginBottom:16, display:"flex", alignItems:"flex-start", gap:10 }}>
             <span style={{ fontSize:18, flexShrink:0 }}>📋</span>
             <div>
               <div style={{ fontWeight:900, fontSize:13, color:"#0F1F36", marginBottom:2 }}>
@@ -417,6 +419,7 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
               </p>
             </div>
           </div>
+)}
 
           {loading && <div style={{ textAlign:"center", padding:"40px 0", color:C.muted, fontSize:13 }}>データを読み込み中...</div>}
 
@@ -434,7 +437,7 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
                     <span style={{ fontSize:22, color:C.teal, lineHeight:1 }}>{CIRCLE[i] ?? `(${i+1})`}</span>
                     <div>
                       <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:2 }}>
-                      <span style={{ fontSize:10, fontWeight:700, padding:"2px 6px", borderRadius:4, backgroundColor: isFree?"#dcfce7":"#fef3c7", color: isFree?"#15803d":"#92400e" }}>{isFree ? (company.is_public_free ? (lang === "ja" ? "注目・全員に無料" : "Free for all") : (lang === "ja" ? "無料" : "Free")) : (lang === "ja" ? "有料" : "Paid")}</span>
+                      {!SHOWCASE_MODE && <span style={{ fontSize:10, fontWeight:700, padding:"2px 6px", borderRadius:4, backgroundColor: isFree?"#dcfce7":"#fef3c7", color: isFree?"#15803d":"#92400e" }}>{isFree ? (company.is_public_free ? (lang === "ja" ? "注目・全員に無料" : "Free for all") : (lang === "ja" ? "無料" : "Free")) : (lang === "ja" ? "有料" : "Paid")}</span>}
                         <span style={{ fontSize:16, fontWeight:900, color:C.text }}>{company.name}</span>
                       </div>
                       <div style={{ fontSize:11, color:C.muted }}>{[company.exchange, company.sector, company.ticker].filter(Boolean).join("・")}</div>

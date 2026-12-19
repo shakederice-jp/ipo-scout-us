@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { syncPlanForUser } from "@/lib/plan-sync";
 import { canReadPaidAnalysis } from "@/lib/member-auth";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 // 分析レポートを読めるプラン(2026/10/24: 3プラン化。旧名 report / complete は管理者が手で付けたものが残っていた場合のために許可)
 const PAID_ANALYSIS_PLANS = ["plan_a", "plan_b", "plan_c", "report", "complete"];
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   const freeRank = parseInt(req.nextUrl.searchParams.get("free_rank") ?? "99");
 
   // 無料枠（上位3社）は誰でも閲覧可
-  if (isFreeQ || freeRank < 3) {
+  if (SHOWCASE_MODE || isFreeQ || freeRank < 3) { // 2026/12/19: 公開用モードでは全銘柄が閲覧可
     return NextResponse.json({ access: true, reason: "free" });
   }
 

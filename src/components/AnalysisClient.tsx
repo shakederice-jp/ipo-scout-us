@@ -13,6 +13,7 @@ import KeyFacts from "@/components/KeyFacts";
 import { SectionBand, CharmSection, SellTimeline, CautionSection } from "@/components/HighlightsView";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PlanButton } from "@/components/PlanButton";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 import { fmtUsd, fmtJpyApprox, FX_NOTE } from "@/lib/fx";
 import { jpy, jpyMonth } from "@/lib/pricing";
 import { Zap, TrendingUp, Users, Shield, BarChart2, Star, ArrowUpRight, ArrowDownRight, Minus, Info, Clock, Calendar, ChevronRight, AlertTriangle } from "lucide-react";
@@ -897,10 +898,12 @@ export default function AnalysisClient({company,initialAnalysis,visualizationDat
           </select>
         )}
         <div style={{display:"flex",gap:8,flexShrink:0}}>
+          {!SHOWCASE_MODE&&(
           <button onClick={()=>setShowNotify(true)} aria-label="通知設定"
             style={{display:"flex",alignItems:"center",justifyContent:"center",width:36,height:36,borderRadius:8,backgroundColor:"#1E3A66",border:"none",cursor:"pointer",color:"white",fontSize:15}}>
             🔔
           </button>
+          )}
           {showNotify&&<NotifyModal company={company} userId={userId} onClose={()=>setShowNotify(false)}/>}
           <button
             aria-label="Xでシェア"
@@ -1064,7 +1067,7 @@ export default function AnalysisClient({company,initialAnalysis,visualizationDat
           );
         })()}
 
-        {!hasAccess && (
+        {!SHOWCASE_MODE && !hasAccess && (
           <div style={{borderRadius:14,padding:"20px",backgroundColor:"#1E3A66",color:"white",textAlign:"center"}}>
             <div style={{fontSize:15,fontWeight:900,marginBottom:6}}>🔒 ここから先は有料コンテンツです</div>
             <p style={{fontSize:12,color:"#C7D3E3",margin:"0 0 14px",lineHeight:1.7}}>
@@ -1083,7 +1086,7 @@ export default function AnalysisClient({company,initialAnalysis,visualizationDat
         )}
 
         {/* 通知促進バナー */}
-        {!userId && (
+        {!SHOWCASE_MODE && !userId && (
           <div style={{borderRadius:12,padding:"14px 16px",backgroundColor:"#fffbeb",border:"1px solid #fde68a",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <span style={{fontSize:20}}>🔔</span>
@@ -1255,12 +1258,14 @@ export default function AnalysisClient({company,initialAnalysis,visualizationDat
                       {company.name}（{(company as any).ticker ?? ""}）の公募価格は価格決定（プライシング）日に確定します。<br/>
                       価格決定後は当サイトに再度ご訪問いただくと、具体的な投資金額シミュレーションをご確認いただけます。
                     </p>
+                    {!SHOWCASE_MODE&&(
                     <button
                       onClick={() => setShowNotify(true)}
                       style={{display:"inline-flex",alignItems:"center",gap:6,padding:"10px 20px",backgroundColor:"#1E3A66",borderRadius:20,border:"none",cursor:"pointer",boxShadow:"0 2px 8px rgba(102,195,198,0.3)"}}>
                       <span style={{fontSize:14}}>🔔</span>
                       <span style={{fontSize:12,color:"white",fontWeight:900}}>通知設定をする</span>
                     </button>
+                    )}
                   </div>
                 ) : (
                   <div style={{backgroundColor:"white",padding:"16px"}}>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 
 export const metadata: Metadata = {
   title: "このサイトの効果的な使い方｜大手町調査室九課",
@@ -32,7 +33,7 @@ export default function GuidePage() {
             大手町調査室九課のAI分析レポートは、その作業を自動化しました。
           </p>
           <a href="/ipo-us" style={{ display: "inline-block", padding: "14px 36px", backgroundColor: "#ffffff", color: C.nav, borderRadius: 12, fontWeight: 900, fontSize: 15, textDecoration: "none" }}>
-            まず無料で試してみる →
+            {SHOWCASE_MODE ? "分析レポートを読んでみる →" : "まず無料で試してみる →"}
           </a>
         </div>
       </div>
@@ -111,7 +112,9 @@ export default function GuidePage() {
               { step: "01", icon: "🗓️", title: "カレンダーで上場スケジュールを確認", body: "毎月のIPO銘柄をカレンダー形式で一覧表示。価格決定日・上場日が一目でわかります。気になる銘柄の番号をタップするとそのまま詳細へジャンプできます。" },
               { step: "02", icon: "⚡", title: "AI要約で気になる銘柄をスクリーニング", body: "トップページのAI分析要約を読んで、興味を持った銘柄だけを深掘り。すべての銘柄を調べる必要はありません。時間をかけずに投資候補を絞り込めます。" },
               { step: "03", icon: "🔬", title: "9軸レポートで投資判断を深める", body: "「需給の軽さ」「ロックアップ」「バリュエーション」「成長性」など9つの視点から詳細レポートを確認。判断の根拠が数値と文章でセットになっているので、自分なりの結論を出しやすくなります。" },
+              ...(SHOWCASE_MODE ? [] : [
               { step: "04", icon: "🔔", title: "通知設定で価格決定日を見逃さない", body: "上場日・価格決定日・ロックアップ解除日を前週金曜日にメールでお知らせします。B 分析見放題＋通知プランまたはC フルパックプランに登録することで、購入機会を逃さず投資行動に移れます。" },
+              ]),
             ].map((item, i) => (
               <div key={i} style={{ backgroundColor: "white", borderRadius: 16, border: `1px solid ${C.border}`, padding: "24px 24px", display: "flex", gap: 20, alignItems: "flex-start" }}>
                 <div style={{ flexShrink: 0, width: 52, height: 52, borderRadius: 14, backgroundColor: C.light, border: `2px solid ${C.teal}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
@@ -158,11 +161,10 @@ export default function GuidePage() {
         {/* ⑥ CTA */}
         <div style={{ marginTop: 64, background: `linear-gradient(135deg, ${C.dark} 0%, ${C.nav} 100%)`, borderRadius: 20, padding: "48px 32px", textAlign: "center" }}>
           <h2 style={{ fontSize: 22, fontWeight: 900, color: "white", marginBottom: 12 }}>
-            まず無料で試してみてください
+            {SHOWCASE_MODE ? "さっそく分析レポートを読んでみてください" : "まず無料で試してみてください"}
           </h2>
           <p style={{ fontSize: 13, color: "rgba(255,255,255,0.7)", lineHeight: 1.9, marginBottom: 28 }}>
-            毎月、日付順で最初の2銘柄の分析レポートは完全無料。<br/>
-            登録不要で、今すぐお読みいただけます。
+            {SHOWCASE_MODE ? <>全銘柄の分析レポートを、登録不要でお読みいただけます。<br/>今すぐ、気になる銘柄からどうぞ。</> : <>毎月、日付順で最初の2銘柄の分析レポートは完全無料。<br/>登録不要で、今すぐお読みいただけます。</>}
           </p>
           <a href="/ipo-us" style={{ display: "inline-block", padding: "14px 40px", backgroundColor: "#ffffff", color: C.nav, borderRadius: 12, fontWeight: 900, fontSize: 15, textDecoration: "none" }}>
             IPO銘柄一覧を見る →

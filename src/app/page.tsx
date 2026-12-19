@@ -7,6 +7,21 @@ import { Zap, Crown, AlertCircle, User } from "lucide-react";
 import { jpyMonth } from "@/lib/pricing";
 import { isAnthropicCompany } from "@/lib/public-free";
 import { ANTHROPIC_SLUG } from "@/lib/anthropic-seo";
+import { SHOWCASE_MODE } from "@/lib/showcase";
+
+
+// 姉妹サイト(2026/11/19新設): 大手町調査室九課の全サイトへの相互リンク。
+const SISTER_SITES: [string, string][] = [
+  ["IPO分析アプリ(日本版)", "https://finance-tower.com/ipo-jp"],
+  ["IPO投資の教科書", "https://finance-tower.com/learn"],
+  ["会員登録ガイド", "https://finance-tower.com/guide"],
+  ["中学生・高校生のためのお金の流れ入門", "https://finance-tower.com/money-flow"],
+  ["大学生向け 人生設計・マネープラン入門", "https://finance-tower.com/students"],
+  ["宇宙ビジネスの基礎知識", "https://finance-tower.com/space"],
+  ["未来の電力ビジネスの基礎知識", "https://finance-tower.com/power"],
+  ["メモレバ(AIダイエット手帳)", "https://finance-tower.com/diet"],
+  ["大手町調査室九課", "https://finance-tower.com"],
+];
 
 export const metadata: Metadata = {
   title: { absolute: "米国IPO企業情報AI分析レポート｜大手町調査室九課" },
@@ -61,13 +76,13 @@ export default async function Home({
       `}</style>
 
       {/* 決済結果バナー */}
-      {params.checkout === "success" && (
+      {!SHOWCASE_MODE && params.checkout === "success" && (
         <div style={{ margin:"12px 16px 0", borderRadius:12, padding:"10px 16px", display:"flex", alignItems:"center", gap:8, backgroundColor:"#dcfce7", border:"1px solid #bbf7d0" }}>
           <span style={{ fontSize:16 }}>🎉</span>
           <p style={{ fontSize:13, fontWeight:700, color:"#15803d", margin:0 }}>お支払いが完了しました。プレミアムプランへようこそ！</p>
         </div>
       )}
-      {params.checkout === "cancel" && (
+      {!SHOWCASE_MODE && params.checkout === "cancel" && (
         <div style={{ margin:"12px 16px 0", borderRadius:12, padding:"10px 16px", display:"flex", alignItems:"center", gap:8, backgroundColor:"#fffbeb", border:"1px solid #fde68a" }}>
           <AlertCircle size={14} color="#d97706" />
           <p style={{ fontSize:13, color:"#92400e", margin:0 }}>決済はキャンセルされました。</p>
@@ -116,7 +131,7 @@ export default async function Home({
             <a href={`/ipo-us/analysis/${ANTHROPIC_SLUG}`} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"12px 16px", marginBottom:12, borderRadius:14, backgroundColor:"#fffbeb", border:"1.5px solid #f59e0b", textDecoration:"none" }}>
               <span style={{ display:"flex", flexDirection:"column", minWidth:0 }}>
                 <span style={{ fontSize:14, fontWeight:900, color:"#0F1F36", lineHeight:1.4 }}>🌟 注目：Anthropic（アンソロピック）のIPO</span>
-                <span style={{ fontSize:11, color:"#92400e", lineHeight:1.5 }}>上場日・価格帯・ロックアップ・日本からの買い方。どなたでも無料で読めます</span>
+                <span style={{ fontSize:11, color:"#92400e", lineHeight:1.5 }}>上場日・価格帯・ロックアップ・日本からの買い方。{SHOWCASE_MODE ? "どなたでもお読みいただけます" : "どなたでも無料で読めます"}</span>
               </span>
               <span style={{ fontSize:16, fontWeight:900, color:"#92400e", flexShrink:0 }}>→</span>
             </a>
@@ -128,25 +143,30 @@ export default async function Home({
         <aside className="top-sidebar" style={{ flex:"0 0 300px", minWidth:280, display:"flex", flexDirection:"column", gap:12 }}>
 
           {/* 料金プランページへのリンク */}
-          <a href="/ipo-us/plans" style={{ ...cardStyle, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 16px", backgroundColor:"#E8EDF5", textDecoration:"none", border:"1.5px solid #1E3A66" }}>
+          {!SHOWCASE_MODE && (
+<a href="/ipo-us/plans" style={{ ...cardStyle, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 16px", backgroundColor:"#E8EDF5", textDecoration:"none", border:"1.5px solid #1E3A66" }}>
             <div>
               <div style={{ fontSize:12, fontWeight:900, color:"#0F1F36" }}>📋 料金プランを見る</div>
               <div style={{ fontSize:10, color:"#3D5A85", marginTop:2 }}>無料〜{jpyMonth("plan_c")}・有料3プラン比較</div>
             </div>
             <span style={{ fontSize:16, color:"#1E3A66" }}>→</span>
           </a>
+)}
 
           {/* 2026/10/31追加(米国版の紹介制度): 紹介プログラムがマイページの奥にしかなく気づかれにくいため、トップページからも露出させる。 */}
-          <a href="/ipo-us/mypage" style={{ ...cardStyle, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 16px", backgroundColor:"#fef2f2", textDecoration:"none", border:"1.5px solid #dc2626" }}>
+          {!SHOWCASE_MODE && (
+<a href="/ipo-us/mypage" style={{ ...cardStyle, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 16px", backgroundColor:"#fef2f2", textDecoration:"none", border:"1.5px solid #dc2626" }}>
             <div>
               <div style={{ fontSize:12, fontWeight:900, color:"#0F1F36" }}>🎁 紹介で有料分析2ヶ月読み放題（SNSでの紹介もOK）</div>
               <div style={{ fontSize:10, color:"#b91c1c", marginTop:2, fontWeight:700 }}>🎉 先着300名限定キャンペーン実施中</div>
             </div>
             <span style={{ fontSize:16, color:"#dc2626" }}>→</span>
           </a>
+)}
 
           {/* 購入パネル */}
-          <div style={cardStyle}>
+          {!SHOWCASE_MODE && (
+<div style={cardStyle}>
             <div style={{ padding:"12px 16px", backgroundColor:"#1E3A66", display:"flex", alignItems:"center", gap:8 }}>
               <Crown size={16} color="#ffffff" />
               <div>
@@ -161,6 +181,7 @@ export default async function Home({
               </p>
             </div>
           </div>
+)}
 
 {/* 日本から買うには(楽天証券・SBI証券の公式ページへのリンク付き) */}
 <div style={{ ...cardStyle, padding:"12px 16px", backgroundColor:"#F5F4EF", border:"1.5px solid #C7D3E3" }}>
@@ -186,7 +207,7 @@ export default async function Home({
                    {/* マイページ（冒頭） */}
           <a href="/ipo-us/mypage" style={{ ...cardStyle, display:"flex", alignItems:"center", justifyContent:"center", gap:8, padding:"14px 16px", backgroundColor:"#f59e0b", border:"2px solid #d97706", textDecoration:"none", fontWeight:900, fontSize:14, color:"white", boxShadow:"0 2px 8px rgba(245,158,11,0.25)" }}>
             <User size={16} color="white" />
-            👤 マイページ・通知設定
+            {SHOWCASE_MODE ? "👤 マイページ" : "👤 マイページ・通知設定"}
           </a>
 
 {/* サービス説明・免責一言 */}
@@ -198,7 +219,8 @@ export default async function Home({
           </div>
 
           {/* 通知案内 */}
-          <div style={{ ...cardStyle, padding:16 }}>
+          {!SHOWCASE_MODE && (
+<div style={{ ...cardStyle, padding:16 }}>
             <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8 }}>
               <Zap size={16} color="#1E3A66" />
               <span style={{ fontWeight:900, fontSize:13, color:"#0F1F36" }}>通知サービス</span>
@@ -213,6 +235,7 @@ export default async function Home({
               </div>
             ))}
           </div>
+)}
 
         </aside>
       </div>
@@ -221,16 +244,22 @@ export default async function Home({
       {/* フッター */}
       <footer style={{ borderTop:"1px solid #C7D3E3", backgroundColor:"white", padding:"24px 16px", textAlign:"center" }}>
         <div style={{ display:"flex", flexWrap:"wrap", justifyContent:"center", columnGap:20, rowGap:8, marginBottom:12 }}>
-          <a href="/ipo-us/tokushoho" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>特定商取引法に基づく表記</a>
+          {!SHOWCASE_MODE && <a href="/ipo-us/tokushoho" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>特定商取引法に基づく表記</a>}
           <a href="/ipo-us/privacy" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>プライバシーポリシー</a>
           <a href="/ipo-us/contact" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>お問い合わせ</a>
           <a href="/ipo-us/schedule" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>📅 上場スケジュール</a>
           <a href="/ipo-us/glossary" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>📖 用語集</a>
           <a href="/ipo-us/guide" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>このサイトの使い方</a>
           <a href="/ipo-us/how-to-buy" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>日本からの買い方</a>
-          <a href="/ipo-us/plans" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>料金プラン</a>
+          {!SHOWCASE_MODE && <a href="/ipo-us/plans" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>料金プラン</a>}
           <a href="/ipo-us/ipo-guide" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>💡 IPO投資の法則</a>
           <a href="/ipo-us/install" style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>📲 ホーム画面に追加</a>
+        </div>
+        <div style={{ display:"flex", flexWrap:"wrap", justifyContent:"center", columnGap:14, rowGap:8, marginBottom:12 }}>
+          <span style={{ fontSize:11, color:"#94a3b8", whiteSpace:"nowrap" }}>姉妹サイト:</span>
+          {SISTER_SITES.map(([name, url]) => (
+            <a key={url} href={url} style={{ fontSize:11, color:"#1E3A66", textDecoration:"none", whiteSpace:"nowrap" }}>{name}</a>
+          ))}
         </div>
         <p style={{ fontSize:10, color:"#94a3b8", lineHeight:1.7, margin:0 }}>
           本サービスの分析・スコアはAIによる試算値であり、投資勧誘ではありません。<br/>
