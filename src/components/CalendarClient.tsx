@@ -19,6 +19,8 @@ type Company = {
   is_public_free?: boolean;
   has_analysis?: boolean;
   is_decided?: boolean;
+  ipo_price?: number | null;
+  latest_price?: number | null;
 };
 
 type CalendarNote = {
@@ -469,6 +471,27 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
                     })()}
                   </div>
                 </div>
+                {(() => {
+                  // 2026/12/27追加: 日本版と同じ「公募価格で買っていたら現在」の表示(100ドル分)。
+                  // 公募価格と最新の終値(us-price-trackが毎日更新)の比率から計算する目安。為替・手数料は含まない。
+                  const today3 = new Date(); today3.setHours(0,0,0,0);
+                  const ld3 = new Date(company.listing_date as string); ld3.setHours(0,0,0,0);
+                  const ipo = Number(company.ipo_price);
+                  const now = Number(company.latest_price);
+                  if (ld3.getTime() > today3.getTime() || !(ipo > 0) || !(now > 0)) return null;
+                  const simValue = Math.round((100 / ipo) * now * 100) / 100;
+                  const simPct = Math.round(((now - ipo) / ipo) * 1000) / 10;
+                  const isUp = simPct >= 0;
+                  return (
+                    <div style={{ margin:"0 16px 10px", padding:"8px 12px", borderRadius:10, backgroundColor: isUp ? "#f0fdf4" : "#fef2f2", border: `1px solid ${isUp ? "#bbf7d0" : "#fecaca"}`, display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:"2px 10px" }}>
+                      <span style={{ fontSize:11, fontWeight:700, color: isUp ? "#166534" : "#991b1b" }}>💰 {lang === "ja" ? "公募価格で100ドル分買っていたら現在、" : "If bought $100 at IPO price → now:"}</span>
+                      <span style={{ fontSize:18, fontWeight:900, color: isUp ? "#15803d" : "#b91c1c", whiteSpace:"nowrap" }}>
+                        ${simValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        <span style={{ fontSize:12 }}>{"（"}{isUp ? "+" : ""}{simPct}%{"）"}</span>
+                      </span>
+                    </div>
+                  );
+                })()}
                 <div style={{ padding:"10px 16px 14px", borderTop:`1px solid ${C.border}` }}>
                   <div style={{ display:"flex", alignItems:"center", gap:5, marginBottom:8 }}>
                     <span style={{ fontSize:11, fontWeight:700, color:C.teal }}>⚡ AI分析要約</span>
