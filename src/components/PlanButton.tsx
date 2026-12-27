@@ -5,6 +5,7 @@
 //  ・未ログイン   → 会員登録/ログイン画面へ案内し、完了後に元の画面へ戻って自動で決済画面へ進む
 //    （戻り先のURLに ?buy=プラン名 を付けて、戻ったときにこのボタンが自動で動く）
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { trackEvent } from "@/lib/ga";
 
 export type PlanKey = "plan_a" | "plan_b" | "plan_c" | "single";
 
@@ -38,6 +39,8 @@ export function PlanButton({
     setMessage(null);
     setAlready(false);
     setBusy(auto ? "auto" : "click");
+    // 2026/12/27追加(サイト分析の改善): 申込ボタンが押された回数をGA4に記録する(決済画面へ進む前の段階)
+    if (!auto) trackEvent("begin_checkout", { plan, page_path: location.pathname });
     try {
       const res = await fetch("/ipo-us/api/checkout", {
         method: "POST",

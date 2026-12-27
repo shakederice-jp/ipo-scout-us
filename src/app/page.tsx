@@ -26,7 +26,7 @@ const SISTER_SITES: [string, string][] = [
 
 export const metadata: Metadata = {
   title: { absolute: "米国IPO企業情報AI分析レポート｜大手町調査室九課" },
-  description: "米国IPOの上場スケジュールと、目論見書(S-1)のAI分析を日本語で。上場日・公募価格・ロックアップ解除日・日本からの買い方、買うか見送るかの目安を銘柄ごとに掲載。大手町調査室九課が運営。",
+  description: "米国IPOの上場スケジュールと、目論見書(S-1)のAI分析を日本語で。上場日・公募価格・ロックアップ解除日・日本からの買い方を銘柄ごとに掲載。大手町調査室九課が運営。",
   openGraph: {
     title: "米国IPO企業情報AI分析レポート｜大手町調査室九課",
     description: "米国IPOの上場スケジュールと目論見書のAI分析を日本語で。上場日・公募価格・ロックアップ解除日・買い方を銘柄ごとに掲載。",
@@ -44,6 +44,39 @@ export const metadata: Metadata = {
   },
   alternates: { canonical: "https://finance-tower.com/ipo-us" },
 };
+
+// 2026/12/27新設(サイト分析の改善): 検索エンジン・AI向けの構造化データ(FAQPage・WebSite・Organization)。
+// アクセス解析で米国版のトップに構造化データが無かったため追加した。画面に出す「よくある質問」と
+// 同じ内容を使うので、見た目と構造化データは必ず一致する(Googleのガイドラインに沿うため)。
+const TOP_FAQ: { q: string; a: string }[] = [
+  { q: "米国IPOとは何ですか？", a: "米国の証券取引所（NYSEやNasdaq）に、企業が新しく株式を上場することです。上場にあたって、企業は株式の一部を投資家に売り出します。" },
+  { q: "目論見書（S-1）とは何ですか？", a: "米国で上場する企業が、SEC（米国証券取引委員会）に提出する書類です。事業内容や財務の状況、リスクなどが書かれていて、SECの電子開示システム「EDGAR」で誰でも読めます。外国の企業の場合は、F-1という書類になります。" },
+  { q: "日本から米国IPOに参加できますか？", a: "取扱いのある証券会社は限られています。取扱いの有無や条件は銘柄ごとに異なるため、最新の状況は各証券会社の公式ページでご確認ください。" },
+  { q: "ロックアップとは何ですか？", a: "上場後の一定期間に、大株主などが保有する株式を売れないようにする取り決めです。期間が終わると売却できるようになり、株価が動く場合があります。" },
+  { q: "このサイトの分析は投資助言ですか？", a: "いいえ。目論見書をAIが要約・整理した判断材料の提供です。投資勧誘ではありません。最終的な投資判断は、ご自身の責任でお願いします。" },
+];
+
+const TOP_JSON_LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "大手町調査室九課",
+    "url": "https://finance-tower.com",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "米国IPO企業情報AI分析レポート",
+    "url": "https://finance-tower.com/ipo-us",
+    "inLanguage": "ja",
+    "publisher": { "@type": "Organization", "name": "大手町調査室九課", "url": "https://finance-tower.com" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": TOP_FAQ.map((f) => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })),
+  },
+];
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: "white",
@@ -69,6 +102,7 @@ export default async function Home({
 
   return (
     <div style={{ backgroundColor:"#F5F4EF", minHeight:"100vh", fontFamily:"'Noto Sans JP','Hiragino Kaku Gothic ProN',sans-serif" }}>
+      {TOP_JSON_LD.map((j, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(j) }} />)}
 
 <style>{`
         @media (max-width: 700px) {
@@ -103,8 +137,8 @@ export default async function Home({
             当サイトでは、この英語の書類をAIが読み込みます。そしてIPOの判断材料になる部分だけを要約し、日本語でお届けします。
             銘柄ごとに、上場日・公募価格・ロックアップ（売却制限）の解除日・日本からの買い方を確認できます。
           </p>
-          <p style={{ fontSize:10.5, color:"#A9C1E8", lineHeight:1.7, margin:0 }}>
-            ※ 要約・翻訳はAIによる自動生成です。投資判断の前には、EDGARの原文もあわせてご確認ください。
+          <p style={{ fontSize:11.5, color:"#C7D3E3", lineHeight:1.8, margin:0 }}>
+            ※ 要約・翻訳はAIによる自動生成です。投資勧誘ではありません。投資判断の前には、EDGARの原文もあわせてご確認ください。
             <a href="/ipo-us/guide" style={{ color:"#ffffff", marginLeft:10, textDecoration:"underline" }}>このサイトの使い方</a>
             <a href="/ipo-us/schedule" style={{ color:"#ffffff", marginLeft:10, textDecoration:"underline" }}>上場スケジュール一覧</a>
           </p>
@@ -241,6 +275,21 @@ export default async function Home({
         </aside>
       </div>
 
+      {/* 2026/12/27新設(サイト分析の改善): よくある質問(構造化データのFAQPageと同じ内容) */}
+      <section aria-label="米国IPOのよくある質問" style={{ maxWidth:1200, margin:"0 auto", padding:"0 16px 32px" }}>
+        <div style={{ ...cardStyle, padding:"18px 20px" }}>
+          <h2 style={{ fontSize:16, fontWeight:900, color:"#0F1F36", margin:"0 0 12px" }}>米国IPOのよくある質問</h2>
+          {TOP_FAQ.map((f, i) => (
+            <div key={i} style={{ marginBottom: i === TOP_FAQ.length - 1 ? 0 : 12 }}>
+              <h3 style={{ fontSize:13, fontWeight:900, color:"#1E3A66", margin:"0 0 4px" }}>{f.q}</h3>
+              <p style={{ fontSize:12, color:"#334155", lineHeight:1.8, margin:0 }}>{f.a}</p>
+            </div>
+          ))}
+          <p style={{ fontSize:11, color:"#64748b", lineHeight:1.8, margin:"12px 0 0" }}>
+            もっと詳しくは、<a href="/ipo-us/glossary" style={{ color:"#1E3A66", fontWeight:700 }}>用語集</a>と<a href="/ipo-us/how-to-buy" style={{ color:"#1E3A66", fontWeight:700 }}>日本からの買い方</a>をご覧ください。
+          </p>
+        </div>
+      </section>
 
       {/* フッター */}
       <footer style={{ borderTop:"1px solid #C7D3E3", backgroundColor:"white", padding:"24px 16px", textAlign:"center" }}>

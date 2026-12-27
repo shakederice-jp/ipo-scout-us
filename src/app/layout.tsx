@@ -4,6 +4,7 @@ import Script from "next/script";
 import AppHeader from "@/components/AppHeader";
 import InstallPwaButton from "@/components/InstallPwaButton";
 import ReferralCapture from "@/components/ReferralCapture";
+import AnalyticsClicks from "@/components/AnalyticsClicks";
 import { AppProvider } from "@/contexts/AppContext";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
     default: "米国IPO企業情報AI分析レポート｜大手町調査室九課",
     template: "%s",
   },
-  description: "AI分析で米国のIPO投資判断をサポート。初日騰落率の見通し・スコアリング・需給分析・財務分析を提供します。",
+  description: "米国IPOの目論見書をAIが日本語で要約。初日騰落率の見通し・スコアリング・需給分析・財務分析などの判断材料を掲載します。",
   keywords: ["IPO", "米国IPO", "新規上場", "投資", "分析", "米国株", "SEC", "S-1"],
   verification: {
     // Search Consoleの所有権確認用。米国版(ipo-us)の確認用に追加した分と、以前からある分の両方を残す
@@ -45,9 +46,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             });
           }
         `}</Script>
+        {/* 2026/12/27変更(サイト分析の改善): 運営者本人のアクセスをアクセス解析から外す。
+            管理画面(/ipo-us/admin 配下)は計測しない。「?ga_off=1」を付けて開いたブラウザは以後ずっと計測しない(「?ga_off=0」で解除)。 */}
         <Script id="ga4-init" strategy="afterInteractive">{`
+          (function(){
+            try {
+              var q = location.search || '';
+              if (q.indexOf('ga_off=1') !== -1) localStorage.setItem('ga_off', '1');
+              if (q.indexOf('ga_off=0') !== -1) localStorage.removeItem('ga_off');
+              var off = localStorage.getItem('ga_off') === '1' || location.pathname.indexOf('/ipo-us/admin') === 0;
+              if (off) window['ga-disable-${GA_ID}'] = true;
+            } catch (e) {}
+          })();
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
+          window.gtag = gtag;
           gtag('js', new Date());
           gtag('config', '${GA_ID}');
         `}</Script>
@@ -60,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <InstallPwaButton />
           {/* 2026/10/31: 友達紹介のリンク(?ref=コード)で来た人の紹介コードを、どのページからでも一時保存する(表示なし) */}
           <ReferralCapture />
+          <AnalyticsClicks />
         </AppProvider>
       </body>
     </html>

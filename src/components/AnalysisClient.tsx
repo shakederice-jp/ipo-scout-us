@@ -12,6 +12,7 @@ import { JpBuyCard, BrokerLinks } from "@/components/JpBuyInfo";
 import KeyFacts from "@/components/KeyFacts";
 import { SectionBand, CharmSection, SellTimeline, CautionSection } from "@/components/HighlightsView";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { trackEvent } from "@/lib/ga";
 import { PlanButton } from "@/components/PlanButton";
 import { SHOWCASE_MODE } from "@/lib/showcase";
 import { fmtUsd, fmtJpyApprox, FX_NOTE } from "@/lib/fx";
@@ -718,6 +719,12 @@ export default function AnalysisClient({company,initialAnalysis,visualizationDat
       setUserId(data.session?.user?.id??null);
     });
   },[]);
+
+  // 2026/12/27追加(サイト分析の改善): 銘柄の分析レポートが開かれた回数をGA4に記録する
+  useEffect(()=>{
+    trackEvent("view_analysis",{ticker:(company as any).ticker??"",level,has_access:hasAccess});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[company.id]);
 
   if(!analysis) return (
     <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",backgroundColor:"#eef9f9"}}>
