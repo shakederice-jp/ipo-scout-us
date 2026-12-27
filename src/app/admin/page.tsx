@@ -17,6 +17,33 @@ const stageOf = (c: any) =>
 const fmtUsd = (lo: any, hi: any) =>
   lo == null || hi == null ? null : Number(lo) === Number(hi) ? `$${lo}` : `$${lo}〜$${hi}`;
 
+// 2026/12/27追加: SEC書類の一覧を「いつ上場するか」が分かる順に並べる。
+//  1) これから上場(上場日が今日以降): 近い日付が上
+//  2) 上場日が未定: 進み具合の高い順(価格帯発表が上)、同じなら最新書類の提出日が新しい順
+//  3) 上場済み: 上場日が新しい順
+//  4) 撤回
+// 見出しの行を差し込んで、区切りが分かるようにする。
+type SecItem = { header: string } | { c: any };
+function buildSecItems(list: any[]): SecItem[] {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const dateOf = (c: any) => (c.listing_date ? String(c.listing_date).slice(0, 10) : "");
+  const upcoming = list.filter(c => c.sec_stage !== "withdrawn" && dateOf(c) && dateOf(c) >= today)
+    .sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+  const undated = list.filter(c => c.sec_stage !== "withdrawn" && !dateOf(c))
+    .sort((a, b) => stageOf(b).rank - stageOf(a).rank || String(b.sec_last_filed ?? "").localeCompare(String(a.sec_last_filed ?? "")));
+  const listed = list.filter(c => c.sec_stage !== "withdrawn" && dateOf(c) && dateOf(c) < today)
+    .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
+  const withdrawn = list.filter(c => c.sec_stage === "withdrawn");
+  const items: SecItem[] = [];
+  const add = (header: string, arr: any[]) => { if (arr.length > 0) { items.push({ header: `${header}（${arr.length}件）` }); arr.forEach(c => items.push({ c })); } };
+  add("これから上場(上場日が近い順)", upcoming);
+  add("上場日が未定", undated);
+  add("上場済み(新しい順)", listed);
+  add("撤回", withdrawn);
+  return items;
+}
+
 export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [authed, setAuthed] = useState(false);
@@ -936,7 +963,11 @@ export default function AdminPage() {
                     })}
                   </div>
                   <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:360, overflowY:"auto" }}>
-                    {[...companies].sort((a,b)=>stageOf(b).rank-stageOf(a).rank || String(b.sec_last_filed??"").localeCompare(String(a.sec_last_filed??""))).map(c=>{
+                    {buildSecItems(companies).map((item, idx)=>{
+                      if ("header" in item) {
+                        return <div key={"h"+idx} style={{ fontSize:11, fontWeight:900, color:"#1E3A66", background:"#eef2f8", borderRadius:6, padding:"4px 10px", marginTop:idx===0?0:6, position:"sticky" as const, top:0, zIndex:1 }}>{item.header}</div>;
+                      }
+                      const c = item.c;
                       const st = stageOf(c);
                       const range = fmtUsd(c.price_range_min, c.price_range_max);
                       return (
@@ -950,7 +981,7 @@ export default function AdminPage() {
                             {c.sec_last_form ? `最新書類: ${c.sec_last_form}（${c.sec_last_filed ?? "-"}）` : "最新書類: 未確認"}
                             {c.ticker ? `　${c.exchange ?? ""} ${c.ticker}` : ""}
                             {range ? `　価格帯 ${range}` : ""}
-                            {`　上場日 ${c.listing_date ?? "未定"}`}
+                            <strong style={{ color:"#0F1F36" }}>{`　上場日 ${c.listing_date ?? "未定"}`}</strong>
                             {c.price_track?.day1?.ret_close_pct != null ? `　初日終値 ${c.price_track.day1.ret_close_pct >= 0 ? "+" : ""}${c.price_track.day1.ret_close_pct}%` : ""}
                             {c.price_track?.latest?.ret_pct != null ? `　最新 ${c.price_track.latest.ret_pct >= 0 ? "+" : ""}${c.price_track.latest.ret_pct}%` : ""}
                           </div>
