@@ -44,9 +44,9 @@ const EVENT_STYLE: Record<string, { emoji: string; color: string; bg: string }> 
   CPI:  { emoji: "📈", color: "#15803d", bg: "#f0fdf4" },
 };
 
-// 2026/12/27変更: 銘柄番号は「白抜きの丸数字」(色つきの丸に白い数字)。上場前=オレンジ・上場済み=グレーで色分けする
-const NUM_COLOR_UPCOMING = "#f59e0b";
-const NUM_COLOR_LISTED   = "#64748b";
+// 2026/12/27変更: 銘柄番号は「白抜きの丸数字」(色つきの丸に白い数字)。上場前=青・上場済み=赤で色分けする
+const NUM_COLOR_UPCOMING = "#2563eb";
+const NUM_COLOR_LISTED   = "#dc2626";
 const isListedCompany = (c: { listing_date: string | null }) => {
   if (!c.listing_date) return false;
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
