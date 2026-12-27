@@ -1013,7 +1013,7 @@ export default function AdminPage() {
                             {(() => {
                               // 2026/12/27追加: 分析が終わった銘柄に「分析完了」のレ点を出す(銘柄選択の一覧と同じ判定=markOf)
                               const m = markOf(c);
-                              if (m.kind === "done") return <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#166534", background:"#dcfce7", border:"1px solid #86efac" }}>✅ 分析完了</span>;
+                              if (m.kind === "done") return <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#b91c1c", background:"#fee2e2", border:"1px solid #f87171" }}>✔ 分析完了</span>;
                               if (m.kind === "part") return <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#92400e", background:"#fef3c7" }}>🟡 {m.text}</span>;
                               return null;
                             })()}
