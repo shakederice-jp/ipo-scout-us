@@ -1010,6 +1010,13 @@ export default function AdminPage() {
                           <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" as const }}>
                             <span style={{ fontSize:12, fontWeight:800, color:"#0F1F36" }}>{c.name}</span>
                             <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:st.color, background:st.bg }}>{st.label}</span>
+                            {(() => {
+                              // 2026/12/27追加: 分析が終わった銘柄に「分析完了」のレ点を出す(銘柄選択の一覧と同じ判定=markOf)
+                              const m = markOf(c);
+                              if (m.kind === "done") return <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#166534", background:"#dcfce7", border:"1px solid #86efac" }}>✅ 分析完了</span>;
+                              if (m.kind === "part") return <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#92400e", background:"#fef3c7" }}>🟡 {m.text}</span>;
+                              return null;
+                            })()}
                             {(Array.isArray(c.jp_brokers) ? c.jp_brokers : []).includes("rakuten") && (
                               <span title={c.jp_brokers_evidence?.rakuten?.urls?.[0] ? `根拠: ${c.jp_brokers_evidence.rakuten.urls[0]}` : "楽天証券で取扱いあり"} style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#fff", background:"#bf0000" }}>楽天</span>
                             )}
