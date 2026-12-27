@@ -44,7 +44,20 @@ const EVENT_STYLE: Record<string, { emoji: string; color: string; bg: string }> 
   CPI:  { emoji: "📈", color: "#15803d", bg: "#f0fdf4" },
 };
 
-const CIRCLE   = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮","⑯","⑰","⑱","⑲","⑳"];
+// 2026/12/27変更: 銘柄番号は「白抜きの丸数字」(色つきの丸に白い数字)。上場前=オレンジ・上場済み=グレーで色分けする
+const NUM_COLOR_UPCOMING = "#f59e0b";
+const NUM_COLOR_LISTED   = "#64748b";
+const isListedCompany = (c: { listing_date: string | null }) => {
+  if (!c.listing_date) return false;
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const l0 = new Date(c.listing_date); l0.setHours(0, 0, 0, 0);
+  return l0.getTime() < t0.getTime();
+};
+function NumBadge({ n, listed, size = 18 }: { n: number; listed: boolean; size?: number }) {
+  return (
+    <span aria-label={`${n}番`} style={{ display:"inline-flex", alignItems:"center", justifyContent:"center", width:size, height:size, borderRadius:"50%", backgroundColor: listed ? NUM_COLOR_LISTED : NUM_COLOR_UPCOMING, color:"#fff", fontWeight:800, fontSize: n >= 10 ? Math.round(size * 0.5) : Math.round(size * 0.6), lineHeight:1, flexShrink:0 }}>{n}</span>
+  );
+}
 const WEEKDAYS = ["日","月","火","水","木","金","土"];
 
 const C = {
@@ -185,7 +198,9 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
   });
 
   // 上場日がまだ決まっていない銘柄(分析があるものだけ)
-  const undated = sorted.filter(c => !c.listing_date && c.is_decided && (c.has_analysis || c.ai_summary));
+  // 2026/12/27変更: 「上場日が未定の銘柄」は、実際の今月を表示しているときだけ出す(翌月になれば前月の表示からは消える)
+  const isRealCurrentMonth = year === today.getFullYear() && month === today.getMonth();
+  const undated = isRealCurrentMonth ? sorted.filter(c => !c.listing_date && c.is_decided && (c.has_analysis || c.ai_summary)) : [];
 
   const currentMonthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
   const monthSorted = sorted.filter(c => c.listing_date?.startsWith(currentMonthKey));
@@ -361,10 +376,10 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
                         <button key={c.id}
                           onClick={e => { e.stopPropagation(); jumpTo(c.id); }}
                           title={c.name}
-                          style={{ background:"none", border:"none", cursor:"pointer", padding:0, lineHeight:1, fontSize:14, color:C.teal, transition:"transform .1s" }}
+                          style={{ background:"none", border:"none", cursor:"pointer", padding:0, lineHeight:1, transition:"transform .1s" }}
                           onMouseEnter={e=>(e.currentTarget.style.transform="scale(1.25)")}
                           onMouseLeave={e=>(e.currentTarget.style.transform="scale(1)")}>
-                          {CIRCLE[monthIndexMap[c.id]] ?? `(${monthIndexMap[c.id]+1})`}
+                          <NumBadge n={monthIndexMap[c.id] + 1} listed={isListedCompany(c)} size={18} />
                         </button>
                       ))}
                     </div>
@@ -385,6 +400,8 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
                   </span>
                 ))}
                 <span style={{ fontSize:10, color:"#15803d", backgroundColor:"#f0fdf4", borderRadius:4, padding:"2px 6px", fontWeight:700 }}>📝▲▼ メモ・損益</span>
+                <span style={{ display:"inline-flex", alignItems:"center", gap:4, fontSize:10, color:"#334155", fontWeight:700, padding:"2px 6px" }}><NumBadge n={1} listed={false} size={14} />上場前</span>
+                <span style={{ display:"inline-flex", alignItems:"center", gap:4, fontSize:10, color:"#334155", fontWeight:700, padding:"2px 6px" }}><NumBadge n={1} listed={true} size={14} />上場済み</span>
               </div>
             </div>
           </div>
@@ -436,7 +453,7 @@ export default function CalendarClient({ initialCompanies }: { initialCompanies?
                 style={{ backgroundColor:C.white, borderRadius:14, border: isHL ? `2px solid ${C.teal}` : isFree ? `1px solid ${C.teal}` : `1px solid #fde68a`, marginBottom:12, overflow:"hidden", transition:"border .3s, box-shadow .3s", boxShadow: isHL ? `0 0 0 4px ${C.tealLt}` : "none" }}>
                 <div style={{ padding:"12px 16px", display:"flex", alignItems:"flex-start", justifyContent:"space-between" }}>
                   <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-                    <span style={{ fontSize:22, color:C.teal, lineHeight:1 }}>{CIRCLE[i] ?? `(${i+1})`}</span>
+                    <NumBadge n={i + 1} listed={isListedCompany(company)} size={24} />
                     <div>
                       <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:2 }}>
                       {!SHOWCASE_MODE && <span style={{ fontSize:10, fontWeight:700, padding:"2px 6px", borderRadius:4, backgroundColor: isFree?"#dcfce7":"#fef3c7", color: isFree?"#15803d":"#92400e" }}>{isFree ? (company.is_public_free ? (lang === "ja" ? "注目・全員に無料" : "Free for all") : (lang === "ja" ? "無料" : "Free")) : (lang === "ja" ? "有料" : "Paid")}</span>}
