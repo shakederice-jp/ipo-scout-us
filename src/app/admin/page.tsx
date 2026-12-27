@@ -46,6 +46,30 @@ function buildSecItems(list: any[]): SecItem[] {
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
+  // 2026/12/27追加: SEC書類の一覧で「楽天・SBIで取扱いあり」の銘柄だけ表示する/取扱いの自動確認を今すぐ動かす
+  const [onlyJpBroker, setOnlyJpBroker] = useState(false);
+  const [brokerScanLoading, setBrokerScanLoading] = useState(false);
+  const [brokerScanResult, setBrokerScanResult] = useState<string | null>(null);
+  const runBrokerScan = async () => {
+    setBrokerScanLoading(true); setBrokerScanResult(null);
+    try {
+      const res = await fetch("/ipo-us/api/cron/jp-brokers-scan?force=1");
+      const data = await res.json();
+      if (data.error) setBrokerScanResult(`❌ ${data.error}`);
+      else {
+        const lines = [`${data.checked}社を調べました(未確認の残り ${data.remaining}社)`];
+        if (data.applied?.length) lines.push(`印を付けました: ${data.applied.map((a: string) => a.split(" → ")[0]).join("、")}`);
+        else lines.push("新しく印を付ける銘柄はありませんでした");
+        if (data.candidates?.length) lines.push(`候補(1サイトのみ・印は付けていません): ${data.candidates.length}件`);
+        if (data.errors?.length) lines.push(`⚠️ 失敗: ${data.errors.length}件`);
+        setBrokerScanResult("✅ " + lines.join(" / "));
+        const updated = await fetch("/ipo-us/api/admin/companies").then(r => r.json());
+        if (Array.isArray(updated)) setCompanies(updated);
+      }
+    } catch { setBrokerScanResult("❌ 通信エラー"); }
+    setBrokerScanLoading(false);
+  };
+
   const [authed, setAuthed] = useState(false);
   const [sessionChecking, setSessionChecking] = useState(true);
   const [loginLoading, setLoginLoading] = useState(false);
@@ -962,10 +986,20 @@ export default function AdminPage() {
                       return <span key={key} style={{ fontSize:10, fontWeight:800, padding:"3px 10px", borderRadius:999, color:info.color, background:info.bg }}>{info.label} {n}</span>;
                     })}
                   </div>
+                  <div style={{ display:"flex", flexWrap:"wrap", alignItems:"center", gap:10, marginBottom:8 }}>
+                    <label style={{ display:"inline-flex", alignItems:"center", gap:4, cursor:"pointer", fontSize:11, fontWeight:700, color:"#475569" }}>
+                      <input type="checkbox" checked={onlyJpBroker} onChange={e=>setOnlyJpBroker(e.target.checked)} />
+                      楽天・SBIで取扱いのある銘柄だけ表示
+                    </label>
+                    <button onClick={runBrokerScan} disabled={brokerScanLoading} style={{ fontSize:11, fontWeight:800, padding:"4px 12px", borderRadius:8, border:"1px solid #C7D3E3", background:brokerScanLoading?"#e2e8f0":"#E8EDF5", color:"#1E3A66", cursor:brokerScanLoading?"default":"pointer" }}>
+                      {brokerScanLoading?"確認中(数分かかります)...":"🔎 楽天・SBIの取扱いを今すぐ確認"}
+                    </button>
+                  </div>
+                  {brokerScanResult && <p style={{ fontSize:11, margin:"0 0 8px", color:brokerScanResult.startsWith("❌")?"#dc2626":"#166534", lineHeight:1.6 }}>{brokerScanResult}</p>}
                   <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:360, overflowY:"auto" }}>
-                    {buildSecItems(companies).map((item, idx)=>{
+                    {buildSecItems(onlyJpBroker ? companies.filter(c => Array.isArray(c.jp_brokers) && c.jp_brokers.length > 0) : companies).map((item, idx)=>{
                       if ("header" in item) {
-                        return <div key={"h"+idx} style={{ fontSize:11, fontWeight:900, color:"#1E3A66", background:"#eef2f8", borderRadius:6, padding:"4px 10px", marginTop:idx===0?0:6, position:"sticky" as const, top:0, zIndex:1 }}>{item.header}</div>;
+                        return <div key={"h"+idx} style={{ fontSize:11, fontWeight:900, color:"#1E3A66", background:"#eef2f8", borderRadius:6, padding:"4px 10px", marginTop:idx===0?0:6 }}>{item.header}</div>;
                       }
                       const c = item.c;
                       const st = stageOf(c);
@@ -976,6 +1010,12 @@ export default function AdminPage() {
                           <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" as const }}>
                             <span style={{ fontSize:12, fontWeight:800, color:"#0F1F36" }}>{c.name}</span>
                             <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:st.color, background:st.bg }}>{st.label}</span>
+                            {(Array.isArray(c.jp_brokers) ? c.jp_brokers : []).includes("rakuten") && (
+                              <span title={c.jp_brokers_evidence?.rakuten?.urls?.[0] ? `根拠: ${c.jp_brokers_evidence.rakuten.urls[0]}` : "楽天証券で取扱いあり"} style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#fff", background:"#bf0000" }}>楽天</span>
+                            )}
+                            {(Array.isArray(c.jp_brokers) ? c.jp_brokers : []).includes("sbi") && (
+                              <span title={c.jp_brokers_evidence?.sbi?.urls?.[0] ? `根拠: ${c.jp_brokers_evidence.sbi.urls[0]}` : "SBI証券で取扱いあり"} style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#fff", background:"#1d4f9e" }}>SBI</span>
+                            )}
                           </div>
                           <div style={{ fontSize:10.5, color:"#64748b", marginTop:3, lineHeight:1.6 }}>
                             {c.sec_last_form ? `最新書類: ${c.sec_last_form}（${c.sec_last_filed ?? "-"}）` : "最新書類: 未確認"}

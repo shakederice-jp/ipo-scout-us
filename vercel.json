@@ -15,6 +15,10 @@
     {
       "path": "/ipo-us/api/cron/rakuten-ipo?slot=pm",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/ipo-us/api/cron/jp-brokers-scan",
+      "schedule": "0 22 * * *"
     }
   ]
 }

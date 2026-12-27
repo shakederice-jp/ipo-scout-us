@@ -66,7 +66,7 @@ export function JpBuyCard({ company }: { company: { listing_date?: string | null
     toneKey = "listed";
     badge = "取扱いあり";
     title = `${names}で、上場後に売買できます`;
-    body = "買値は公募価格ではなく、上場後の市場価格です(上場初日の値になります)。楽天証券の公式のお知らせをもとに表示しています。取扱いは変わることがあるので、公式ページで確認してください。";
+    body = "買値は公募価格ではなく、上場後の市場価格です(上場初日の値になります)。各証券会社の公式のお知らせなどをもとに表示しています。取扱いは変わることがあるので、公式ページで確認してください。";
   } else if (keys.length > 0 && listed) {
     toneKey = "listed";
     badge = "取扱いあり";
