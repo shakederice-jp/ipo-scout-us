@@ -312,6 +312,105 @@ export default function AdminPage() {
     }
   };
 
+  // 2026/12/27追加: 分析が終わっていない銘柄を、1社ずつ順番に(同時ではなく、1つ終えたら次へ)一括で分析する。
+  //  ・1社の中では、既存の「残りを続きから実行」と同じ順番・同じ処理で、完了済みのSTEPは飛ばす。
+  //  ・どこかで失敗したら、その銘柄を「失敗」として赤字で記録し、次の銘柄に進む(3社続けて失敗したら中断)。
+  //  ・画面を開いたままにする必要がある(閉じると止まる。完了したSTEPは記録されるので、押し直せば続きから再開する)。
+  const [bulkRunning, setBulkRunning] = useState(false);
+  const [bulkQueue, setBulkQueue] = useState<string[]>([]);
+  const [bulkPos, setBulkPos] = useState(0);
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
+  const [bulkFails, setBulkFails] = useState<{ id: string; name: string; step: string; msg: string }[]>([]);
+  const [bulkOk, setBulkOk] = useState(0);
+  const bulkRunningRef = useRef(false);
+  const bulkStopRef = useRef(false);
+  const bulkRunId = useRef(0);
+  const bulkStartedFor = useRef("");
+  const bulkConsecFail = useRef(0);
+  const wakeLockRef = useRef<any>(null);
+
+  const finishBulk = (msg: string) => {
+    bulkRunningRef.current = false;
+    setBulkRunning(false);
+    setAutoRunning(false);
+    setBulkMsg(msg);
+    try { wakeLockRef.current?.release?.(); } catch { /* 画面を起こしておく機能が使えなくても分析はできる */ }
+    wakeLockRef.current = null;
+    loadSummary();
+  };
+
+  const startBulk = async (targets: any[]) => {
+    if (bulkRunningRef.current || autoRunning || targets.length === 0) return;
+    const names = targets.slice(0, 12).map(c => "・" + c.name).join("\n") + (targets.length > 12 ? `\n…ほか${targets.length - 12}社` : "");
+    if (!window.confirm(`分析が終わっていない${targets.length}社を、1社ずつ順番に分析します。\n(完了済みの工程は飛ばします。AIの利用料がかかります)\n\n${names}\n\n途中で失敗した銘柄は赤字で表示し、次の銘柄に進みます。\n分析が終わるまで、この画面を開いたままにしてください。よろしいですか？`)) return;
+    bulkStopRef.current = false;
+    bulkRunningRef.current = true;
+    bulkRunId.current += 1;
+    bulkStartedFor.current = "";
+    bulkConsecFail.current = 0;
+    setBulkFails([]);
+    setBulkOk(0);
+    setBulkMsg(null);
+    setBulkQueue(targets.map(c => c.id));
+    setBulkPos(0);
+    setAutoRunning(true);
+    setBulkRunning(true);
+    try { wakeLockRef.current = await (navigator as any).wakeLock?.request?.("screen"); } catch { /* 使えなくても続ける */ }
+  };
+
+  // 一括分析の最中に画面を閉じようとしたら、確認を出す
+  useEffect(() => {
+    if (!bulkRunning) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [bulkRunning]);
+
+  // 一括分析の本体: 順番の銘柄を選び直し(選択が反映されてから)、その銘柄の残りの工程を実行する
+  useEffect(() => {
+    if (!bulkRunning) return;
+    const id = bulkQueue[bulkPos];
+    if (bulkStopRef.current) { finishBulk(`⏹ 停止しました(${Math.min(bulkPos, bulkQueue.length)}/${bulkQueue.length}社まで処理)。`); return; }
+    if (!id) { finishBulk(`✅ 一括分析が終わりました(${bulkQueue.length}社)。`); return; }
+    if (selectedCompany?.id !== id) {
+      const c = companies.find(x => x.id === id);
+      if (!c) { setBulkPos(p => p + 1); return; }
+      handleSelectCompany(c, true);
+      return;
+    }
+    const token = `${bulkRunId.current}:${id}`;
+    if (bulkStartedFor.current === token) return;
+    bulkStartedFor.current = token;
+    const name = selectedCompany?.name ?? "";
+    (async () => {
+      try {
+        await loadProgress(id);
+        let failedKey: string | null = null;
+        for (const key of PROG_ORDER) {
+          if (getStatus(key).kind === "done") continue;
+          if (bulkStopRef.current) break;
+          setBulkMsg(`⏳ ${bulkPos + 1}/${bulkQueue.length}社目「${name}」: ${PROG_LABEL[key]} を実行中...`);
+          await runStepByKey(key);
+          if (getStatus(key).kind !== "done") { failedKey = key; break; }
+        }
+        if (failedKey) {
+          const note = progressRef.current[failedKey]?.note ?? "";
+          setBulkFails(prev => [...prev, { id, name, step: PROG_LABEL[failedKey!] ?? failedKey!, msg: note }]);
+          bulkConsecFail.current += 1;
+        } else if (!bulkStopRef.current) {
+          bulkConsecFail.current = 0;
+          setBulkOk(n => n + 1);
+        }
+        if (bulkConsecFail.current >= 3) { finishBulk("❌ 3社続けて失敗したため、一括分析を中断しました。原因(通信・APIキー・SECの取得など)を確認してから、もう一度押してください。"); return; }
+      } catch (e: any) {
+        setBulkFails(prev => [...prev, { id, name, step: "(想定外のエラー)", msg: String(e?.message ?? e).slice(0, 200) }]);
+        bulkConsecFail.current += 1;
+      }
+      setBulkPos(p => p + 1);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bulkRunning, bulkPos, selectedCompany?.id]);
+
   const runStepByKey = async (key: string) => {
     const axesMap: Record<string, [string, string]> = { "4": ["ultra_short", "超短期3軸"], "5": ["short", "短期3軸"], "6": ["long", "長期3軸"] };
     switch (key) {
@@ -334,7 +433,9 @@ export default function AdminPage() {
     if (!loading && result !== undefined) autoRecord(key, result);
   };
 
-  const handleSelectCompany = (c: any) => {
+  const handleSelectCompany = (c: any, force = false) => {
+    // 一括分析の最中は、手動で銘柄を切り替えない(一括分析が自分で切り替える)
+    if (bulkRunningRef.current && !force) return;
     setSelectedCompany(c);
     selectedIdRef.current = c.id;
     setProgressMap({});
@@ -996,6 +1097,53 @@ export default function AdminPage() {
                     </button>
                   </div>
                   {brokerScanResult && <p style={{ fontSize:11, margin:"0 0 8px", color:brokerScanResult.startsWith("❌")?"#dc2626":"#166534", lineHeight:1.6 }}>{brokerScanResult}</p>}
+                  {(() => {
+                    // 2026/12/27追加: 分析が終わっていない銘柄を1社ずつ順番に一括分析する(表示中の銘柄が対象。撤回は除く)
+                    const visible = onlyJpBroker ? companies.filter(c => Array.isArray(c.jp_brokers) && c.jp_brokers.length > 0) : companies;
+                    const targets = buildSecItems(visible).flatMap(it => ("c" in it ? [it.c] : [])).filter(c => c.sec_stage !== "withdrawn" && markOf(c).kind !== "done");
+                    const failedNow = visible.filter(c => c.sec_stage !== "withdrawn" && (progressSummary[c.id]?.failed ?? 0) > 0 && markOf(c).kind !== "done");
+                    return (
+                      <div style={{ marginBottom:10 }}>
+                        {bulkFails.length > 0 && (
+                          <div style={{ background:"#fef2f2", border:"2px solid #dc2626", borderRadius:10, padding:"10px 12px", marginBottom:8 }}>
+                            <div style={{ fontSize:13, fontWeight:900, color:"#b91c1c", marginBottom:4 }}>❌ 分析に失敗した銘柄が {bulkFails.length} 社あります</div>
+                            {bulkFails.map(f => (
+                              <div key={f.id} style={{ fontSize:11.5, color:"#991b1b", lineHeight:1.7 }}>
+                                ・<strong>{f.name}</strong>：{f.step} で失敗{f.msg ? `(${f.msg.replace(/^❌\s*/, "")})` : ""}
+                              </div>
+                            ))}
+                            <div style={{ fontSize:10.5, color:"#7f1d1d", marginTop:4, lineHeight:1.6 }}>失敗した銘柄は、もう一度「一括分析」を押すと、失敗したSTEPから再実行します。</div>
+                            {!bulkRunning && <button onClick={()=>setBulkFails([])} style={{ marginTop:6, fontSize:10.5, padding:"2px 10px", borderRadius:6, border:"1px solid #fca5a5", background:"white", color:"#b91c1c", cursor:"pointer" }}>この表示を閉じる</button>}
+                          </div>
+                        )}
+                        {bulkFails.length === 0 && failedNow.length > 0 && !bulkRunning && (
+                          <div style={{ background:"#fef2f2", border:"1px solid #fca5a5", borderRadius:8, padding:"6px 10px", marginBottom:8, fontSize:11.5, fontWeight:700, color:"#b91c1c", lineHeight:1.6 }}>
+                            ⚠ 分析が失敗したままの銘柄が {failedNow.length} 社あります(一覧の赤い「失敗」の印): {failedNow.slice(0, 5).map(c => c.name).join("、")}{failedNow.length > 5 ? " ほか" : ""}
+                          </div>
+                        )}
+                        <div style={{ display:"flex", flexWrap:"wrap", alignItems:"center", gap:8 }}>
+                          <button onClick={()=>startBulk(targets)} disabled={bulkRunning || autoRunning || targets.length === 0}
+                            style={{ fontSize:12, fontWeight:800, padding:"6px 14px", borderRadius:8, border:"none", background:(bulkRunning || autoRunning || targets.length === 0)?"#cbd5e1":"#0d4f52", color:"white", cursor:(bulkRunning || autoRunning || targets.length === 0)?"default":"pointer" }}>
+                            {bulkRunning ? "⏳ 一括分析中..." : targets.length === 0 ? "✅ 分析が必要な銘柄はありません" : `▶ 分析未完了の${targets.length}社を順番に一括分析`}
+                          </button>
+                          {bulkRunning && (
+                            <button onClick={()=>{ bulkStopRef.current = true; setBulkMsg("停止を受け付けました。今の工程が終わったら止まります..."); }}
+                              style={{ fontSize:11, fontWeight:700, padding:"5px 12px", borderRadius:8, border:"1px solid #fca5a5", background:"white", color:"#b91c1c", cursor:"pointer" }}>⏹ 停止</button>
+                          )}
+                        </div>
+                        {bulkRunning && bulkQueue.length > 0 && (
+                          <div style={{ marginTop:6 }}>
+                            <div style={{ height:6, borderRadius:999, background:"#e2e8f0", overflow:"hidden" }}>
+                              <div style={{ width:`${Math.round((Math.min(bulkPos, bulkQueue.length) / bulkQueue.length) * 100)}%`, height:"100%", background:"#0d4f52", transition:"width .3s" }} />
+                            </div>
+                            <div style={{ fontSize:10.5, color:"#64748b", marginTop:2 }}>完了 {bulkOk}社 ・ 失敗 {bulkFails.length}社 ・ 全{bulkQueue.length}社(画面を開いたままにしてください)</div>
+                          </div>
+                        )}
+                        {bulkMsg && <div style={{ marginTop:6, fontSize:11.5, lineHeight:1.7, padding:"5px 10px", borderRadius:6, background:bulkMsg.startsWith("❌")?"#fef2f2":"#f0fdf4", color:bulkMsg.startsWith("❌")?"#b91c1c":"#166534", fontWeight:bulkMsg.startsWith("❌")?800:500 }}>{bulkMsg}</div>}
+                        {!bulkRunning && bulkOk > 0 && bulkMsg?.startsWith("✅") && <div style={{ fontSize:10.5, color:"#64748b", marginTop:2 }}>今回の結果: 完了 {bulkOk}社 ・ 失敗 {bulkFails.length}社</div>}
+                      </div>
+                    );
+                  })()}
                   <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:360, overflowY:"auto" }}>
                     {buildSecItems(onlyJpBroker ? companies.filter(c => Array.isArray(c.jp_brokers) && c.jp_brokers.length > 0) : companies).map((item, idx)=>{
                       if ("header" in item) {
@@ -1017,6 +1165,9 @@ export default function AdminPage() {
                               if (m.kind === "part") return <span style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#92400e", background:"#fef3c7" }}>🟡 {m.text}</span>;
                               return null;
                             })()}
+                            {(progressSummary[c.id]?.failed ?? 0) > 0 && markOf(c).kind !== "done" && (
+                              <span title="この銘柄の分析で失敗した工程があります。「一括分析」または銘柄分析の「残りを続きから実行」で再実行できます" style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#fff", background:"#dc2626" }}>⚠ 失敗 {progressSummary[c.id].failed}</span>
+                            )}
                             {(Array.isArray(c.jp_brokers) ? c.jp_brokers : []).includes("rakuten") && (
                               <span title={c.jp_brokers_evidence?.rakuten?.urls?.[0] ? `根拠: ${c.jp_brokers_evidence.rakuten.urls[0]}` : "楽天証券で取扱いあり"} style={{ fontSize:10, fontWeight:800, padding:"2px 8px", borderRadius:999, color:"#fff", background:"#bf0000" }}>楽天</span>
                             )}
